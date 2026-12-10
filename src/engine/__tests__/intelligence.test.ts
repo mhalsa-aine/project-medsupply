@@ -140,4 +140,37 @@ describe('Project MedSupply AI Intelligence Engine', () => {
     const surgeMedX = surge.predictions.find((p) => p.facilityId === 'fac-a' && p.medicineId === 'med-x')!;
     expect(surgeMedX.daysUntilStockout).toBeLessThan(baseMedX.daysUntilStockout);
   });
+
+  it('generates explainable AI insights covering stockout, redistribution, and procurement', () => {
+    const data = getScenarioDataset('reference');
+    const snapshot = computeIntelligenceSnapshot(
+      data.facilities,
+      data.medicines,
+      data.batches,
+      data.consumption,
+      DEFAULT_SETTINGS
+    );
+
+    expect(snapshot.insights.length).toBeGreaterThanOrEqual(3);
+    for (const ins of snapshot.insights) {
+      expect(ins.whyItOccurs.length).toBeGreaterThan(10);
+      expect(ins.affectedFacilities.length).toBeGreaterThan(0);
+      expect(ins.recommendedAction.length).toBeGreaterThan(5);
+    }
+  });
+
+  it('handles empty inventory batches gracefully without NaN or crashes', () => {
+    const data = getScenarioDataset('reference');
+    const snapshot = computeIntelligenceSnapshot(
+      data.facilities,
+      data.medicines,
+      [],
+      data.consumption,
+      DEFAULT_SETTINGS
+    );
+
+    expect(snapshot.kpis.totalUnitsInNetwork).toBe(0);
+    expect(snapshot.redistributionProposals).toEqual([]);
+    expect(snapshot.impactMetrics.patientCareContinuityPct).toBeGreaterThan(0);
+  });
 });

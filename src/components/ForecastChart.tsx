@@ -58,6 +58,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({
           <h3 className="text-sm font-semibold text-white">Predictive Stockout Forecast</h3>
         </div>
         <select
+          aria-label="Select facility for stockout forecast"
           value={selectedFacilityId}
           onChange={(e) => onSelectFacility(e.target.value)}
           className="bg-slate-900/90 border border-sky-500/25 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:border-sky-400"

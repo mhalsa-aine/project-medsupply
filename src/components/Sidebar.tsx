@@ -59,7 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, badges
         </div>
 
         {/* Navigation Links */}
-        <nav className="space-y-1">
+        <nav aria-label="Main navigation" className="space-y-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -76,7 +76,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelectTab, badges
               <button
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-400 ${
                   isActive
                     ? 'bg-gradient-to-r from-sky-500/90 to-blue-600/90 text-white shadow-md shadow-sky-500/20'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/60'

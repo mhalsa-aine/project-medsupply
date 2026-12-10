@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertCircle, CheckCircle2, Sparkles, X } from 'lucide-react';
 import type { AIDecisionInsight } from '../engine/types';
 
@@ -15,10 +15,24 @@ export const InsightModal: React.FC<InsightModalProps> = ({
   onExecuteTransfer,
   onOrderProcurement,
 }) => {
+  useEffect(() => {
+    if (!insight) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [insight, onClose]);
+
   if (!insight) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="insight-modal-title"
+      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className="glass-card max-w-lg w-full rounded-2xl p-6 border border-sky-400/30 shadow-2xl space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -29,12 +43,15 @@ export const InsightModal: React.FC<InsightModalProps> = ({
               <span className="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">
                 AI Decision Intelligence • {insight.category}
               </span>
-              <h3 className="text-base font-bold text-white">{insight.title}</h3>
+              <h3 id="insight-modal-title" className="text-base font-bold text-white">
+                {insight.title}
+              </h3>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+            aria-label="Close modal"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-400"
           >
             <X className="w-4 h-4" />
           </button>
