@@ -7,6 +7,11 @@ import {
   planProcurement,
   predictStockouts,
 } from '../intelligence';
+import {
+  answerCopilotQuery,
+  computeDigitalTwinComparison,
+  runMonteCarloRisk,
+} from '../monteCarlo';
 
 describe('Project MedSupply AI Intelligence Engine', () => {
   it('predicts Facility A Medicine X stockout in ~4 days in the reference scenario', () => {
@@ -172,5 +177,28 @@ describe('Project MedSupply AI Intelligence Engine', () => {
     expect(snapshot.kpis.totalUnitsInNetwork).toBe(0);
     expect(snapshot.redistributionProposals).toEqual([]);
     expect(snapshot.impactMetrics.patientCareContinuityPct).toBeGreaterThan(0);
+  });
+
+  it('computes Monte Carlo stockout probabilities and Digital Twin service-level gains', () => {
+    const data = getScenarioDataset('reference');
+    const snapshot = computeIntelligenceSnapshot(
+      data.facilities,
+      data.medicines,
+      data.batches,
+      data.consumption,
+      DEFAULT_SETTINGS
+    );
+
+    const mc = runMonteCarloRisk(snapshot.predictions, 200);
+    const facAMedX = mc.find((m) => m.facilityId === 'fac-a' && m.medicineId === 'med-x')!;
+    expect(facAMedX.stockoutProbability7dPct).toBeGreaterThan(80);
+    expect(facAMedX.p5DaysToStockout).toBeLessThanOrEqual(facAMedX.p95DaysToStockout);
+
+    const twin = computeDigitalTwinComparison(snapshot, data.medicines);
+    expect(twin.proactiveAI.serviceLevelPct).toBeGreaterThan(twin.reactive.serviceLevelPct);
+    expect(twin.netSavingsUsd).toBeGreaterThan(0);
+
+    const copilot = answerCopilotQuery('expiring', snapshot, mc, data.facilities, data.medicines);
+    expect(copilot.highlights.length).toBeGreaterThan(0);
   });
 });

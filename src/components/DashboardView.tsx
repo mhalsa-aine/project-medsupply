@@ -20,6 +20,11 @@ import type {
 } from '../engine/types';
 import { ForecastChart } from './ForecastChart';
 import { NetworkMap } from './NetworkMap';
+import { DigitalTwinCopilot } from './DigitalTwinCopilot';
+import {
+  computeDigitalTwinComparison,
+  runMonteCarloRisk,
+} from '../engine/monteCarlo';
 import type { NavTab } from './Sidebar';
 
 interface DashboardViewProps {
@@ -83,6 +88,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [medicines, snapshot.predictions, snapshot.expiryAlerts, batches, facMap]);
 
   const topInsights = snapshot.insights.slice(0, 3);
+  const monteCarlo = useMemo(() => runMonteCarloRisk(snapshot.predictions), [snapshot.predictions]);
+  const digitalTwin = useMemo(
+    () => computeDigitalTwinComparison(snapshot, medicines),
+    [snapshot, medicines]
+  );
 
   return (
     <div className="space-y-4">
@@ -387,6 +397,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Novelty Layer: 14-Day Digital Twin & Ask MedSupply AI Copilot */}
+      <DigitalTwinCopilot
+        snapshot={snapshot}
+        monteCarlo={monteCarlo}
+        digitalTwin={digitalTwin}
+        facilities={facilities}
+        medicines={medicines}
+        onApproveTransfer={onApproveTransfer}
+      />
     </div>
   );
 };
