@@ -148,16 +148,23 @@ export default function App() {
   };
 
   const handleAddBatch = (facilityId: string, medicineId: string, quantity: number, expiryDate: string) => {
+    const validFac = initialDataset.facilities.some((f) => f.id === facilityId);
+    const validMed = initialDataset.medicines.some((m) => m.id === medicineId);
+    if (!validFac || !validMed) return;
+
+    const safeQty = Math.min(100_000, Math.max(1, Math.round(Number.isFinite(quantity) ? quantity : 1)));
+    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(expiryDate) ? expiryDate : '2027-02-15';
+
     const newBatch: InventoryBatch = {
       id: `manual-${Date.now()}`,
       facilityId,
       medicineId,
       batchNumber: `NEW-${Math.floor(100 + Math.random() * 900)}`,
-      quantity,
-      expiryDate,
+      quantity: safeQty,
+      expiryDate: safeDate,
     };
     setBatches((prev) => [...prev, newBatch]);
-    showToast(`Added ${quantity} units (exp ${expiryDate})`);
+    showToast(`Added ${safeQty} units (exp ${safeDate})`);
   };
 
   const handleDownloadReport = () => {

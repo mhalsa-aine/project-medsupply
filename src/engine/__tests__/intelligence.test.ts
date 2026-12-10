@@ -200,5 +200,8 @@ describe('Project MedSupply AI Intelligence Engine', () => {
 
     const copilot = answerCopilotQuery('expiring', snapshot, mc, data.facilities, data.medicines);
     expect(copilot.highlights.length).toBeGreaterThan(0);
+
+    const sanitized = answerCopilotQuery('<script>alert(1)</script> transfer', snapshot, mc, data.facilities, data.medicines);
+    expect(sanitized.answer).not.toContain('<script>');
   });
 });

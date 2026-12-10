@@ -68,11 +68,23 @@ export function predictStockouts(
 ): StockoutPrediction[] {
   const predictions: StockoutPrediction[] = [];
 
+  // Pre-index consumption and stock totals in O(N) for O(1) lookups
+  const consumptionMap = new Map<string, ConsumptionSeries>();
+  for (const c of consumption) {
+    consumptionMap.set(`${c.facilityId}::${c.medicineId}`, c);
+  }
+  const stockMap = new Map<string, number>();
+  for (const b of batches) {
+    if (b.quantity <= 0) continue;
+    const key = `${b.facilityId}::${b.medicineId}`;
+    stockMap.set(key, (stockMap.get(key) ?? 0) + b.quantity);
+  }
+
   for (const fac of facilities) {
     for (const med of medicines) {
-      const series = consumption.find((c) => c.facilityId === fac.id && c.medicineId === med.id);
-      const facBatches = batches.filter((b) => b.facilityId === fac.id && b.medicineId === med.id && b.quantity > 0);
-      const currentStock = facBatches.reduce((s, b) => s + b.quantity, 0);
+      const key = `${fac.id}::${med.id}`;
+      const series = consumptionMap.get(key);
+      const currentStock = stockMap.get(key) ?? 0;
 
       if (!series && currentStock === 0) continue;
 
@@ -144,6 +156,7 @@ export function analyzeExpiry(
 ): ExpiryAlert[] {
   const alerts: ExpiryAlert[] = [];
   const medMap = new Map(medicines.map((m) => [m.id, m]));
+  const predMap = new Map(predictions.map((p) => [`${p.facilityId}::${p.medicineId}`, p]));
 
   // Group batches by facility+medicine and sort FEFO
   const grouped = new Map<string, InventoryBatch[]>();
@@ -155,14 +168,12 @@ export function analyzeExpiry(
     grouped.set(key, list);
   }
 
-  for (const [, groupBatches] of grouped) {
+  for (const [key, groupBatches] of grouped) {
     groupBatches.sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
     let cumulativeDaysConsumed = 0;
+    const pred = predMap.get(key);
 
     for (const batch of groupBatches) {
-      const pred = predictions.find(
-        (p) => p.facilityId === batch.facilityId && p.medicineId === batch.medicineId
-      );
       const dailyDemand = pred?.forecastedDailyDemand ?? 1;
       const daysUntilExpiry = daysBetweenIso(settings.referenceDate, batch.expiryDate);
       const effectiveWindowDays = Math.max(0, daysUntilExpiry - cumulativeDaysConsumed);

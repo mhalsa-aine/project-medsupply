@@ -197,7 +197,9 @@ export function answerCopilotQuery(
   facilities: Facility[],
   medicines: Medicine[]
 ): CopilotResponse {
-  const q = query.toLowerCase();
+  // Sanitize and bound user query length
+  const sanitized = query.replace(/[<>]/g, '').trim().slice(0, 200);
+  const q = sanitized.toLowerCase();
   const facMap = new Map(facilities.map((f) => [f.id, f]));
   const medMap = new Map(medicines.map((m) => [m.id, m]));
 
